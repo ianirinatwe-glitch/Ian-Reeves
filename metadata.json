@@ -1,0 +1,6 @@
+{
+  "name": "OMEGA Project - Flight Suite",
+  "description": "Professional aerospace flight trajectory, propulsion modeling, and Monte Carlo analysis suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
