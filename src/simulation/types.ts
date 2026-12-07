@@ -3,42 +3,42 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// Key parameters for simulation
+/** Rocket design and environment inputs. All values are SI unless noted. */
 export interface RocketParameters {
   dryMass: number;          // kg
   propellantMass: number;   // kg
-  thrust: number;           // N (default constant thrust)
-  exhaustVelocity: number;  // m/s
-  burnTime: number;         // s
-  dragCoefficient: number; // Dimensionless (C_d,0)
+  thrust: number;           // N (nominal constant thrust, ignored when a thrust curve is supplied)
+  exhaustVelocity: number;  // m/s (effective exhaust velocity; mass flow = thrust / Ve)
+  burnTime: number;         // s (constant-thrust cutoff, ignored when a thrust curve is supplied)
+  dragCoefficient: number;  // dimensionless subsonic Cd
   diameter: number;         // m
-  launchAngle: number;      // degrees from horizontal
+  launchAngle: number;      // degrees from horizontal (90 = vertical)
   windSpeed: number;        // m/s
-  windDirection: number;    // degrees (wind source angle, 0 = blowing right-to-left etc.)
+  windDirection: number;    // degrees, direction the wind blows TOWARDS (0 = +X downrange)
   railLength: number;       // m (launch guide rail)
 }
 
-// Single telemetry snapshot in time
+/** One telemetry sample. */
 export interface TelemetryPoint {
   time: number;          // s
   altitude: number;      // m
-  velocity: number;      // m/s
+  velocity: number;      // m/s (ground-relative speed)
   velocityX: number;     // m/s
   velocityY: number;     // m/s
-  acceleration: number;  // m/s^2
+  acceleration: number;  // m/s^2 (coordinate acceleration magnitude)
   accelerationX: number; // m/s^2
   accelerationY: number; // m/s^2
   mass: number;          // kg
-  mach: number;          // Mach number
+  mach: number;          // Mach number based on airspeed
   downrange: number;     // m
   thrust: number;        // N
   density: number;       // kg/m^3
   dragForce: number;     // N
 }
 
-// Summary statistics of flight simulation
+/** Summary statistics of a flight. */
 export interface FlightSummary {
-  maxAltitude: number;      // m (Apogee)
+  maxAltitude: number;      // m (apogee)
   apogeeTime: number;       // s
   maxVelocity: number;      // m/s
   maxAcceleration: number;  // m/s^2
@@ -48,9 +48,19 @@ export interface FlightSummary {
   burnoutAltitude: number;  // m
   burnoutVelocity: number;  // m/s
   hasImpacted: boolean;
+  /** False when the vehicle never left the launch rail (thrust-to-weight too low). */
+  liftoff?: boolean;
+  /** Speed when leaving the rail (m/s). Common safety criterion: >= ~15-20 m/s. */
+  railExitVelocity?: number;
+  /** Ground-relative speed at ground impact (m/s). */
+  impactVelocity?: number;
+  /** Peak dynamic pressure (Pa) and when it occurred (s). */
+  maxDynamicPressure?: number;
+  maxDynamicPressureTime?: number;
+  /** Peak thrust-to-weight ratio at liftoff mass. */
+  thrustToWeight?: number;
 }
 
-// Full simulation output
 export interface SimulationResult {
   telemetry: TelemetryPoint[];
   summary: FlightSummary;
@@ -58,19 +68,32 @@ export interface SimulationResult {
   thrustCurveName?: string;
 }
 
-// For custom thrust curves
 export interface ThrustCurvePoint {
   time: number;
   thrust: number;
 }
 
-// Monte Carlo configuration and results
+/** Optional numerical settings for the solver. */
+export interface SimulationOptions {
+  useWaveDrag?: boolean;
+  /** Integration step (s). Default 0.02. */
+  timeStep?: number;
+  /** Hard stop for the simulated clock (s). Default 1800. */
+  maxTime?: number;
+  /** Minimum seconds between recorded telemetry samples. Default 0.05. */
+  recordInterval?: number;
+}
+
 export interface MonteCarloConfig {
   runs: number;
-  thrustVariation: number;       // percent (e.g., 5 for +/- 5%)
-  windVariation: number;         // m/s (standard deviation)
-  launchAngleVariation: number;  // degrees (standard deviation)
-  massVariation: number;         // kg (dry mass standard deviation)
+  thrustVariation: number;       // percent, 1-sigma (e.g. 5 = 5%)
+  windVariation: number;         // m/s, 1-sigma of wind speed
+  launchAngleVariation: number;  // degrees, 1-sigma
+  massVariation: number;         // kg, 1-sigma of dry mass
+  /** Optional 1-sigma wind-direction scatter (degrees). */
+  windDirectionVariation?: number;
+  /** Optional seed for reproducible runs. */
+  seed?: number;
 }
 
 export interface MonteCarloSummaryPoint {
@@ -88,15 +111,26 @@ export interface HistogramBin {
   count: number;
 }
 
+export interface Percentiles {
+  p5: number;
+  p50: number;
+  p95: number;
+}
+
 export interface MonteCarloResult {
   runs: MonteCarloSummaryPoint[];
   meanApogee: number;
   stdDevApogee: number;
-  confidenceInterval: [number, number]; // 95% Confidence Interval [min, max]
+  confidenceInterval: [number, number]; // 95% interval of the apogee distribution
   histogram: HistogramBin[];
+  /** Extra statistics (optional so older saved results still load). */
+  meanRange?: number;
+  stdDevRange?: number;
+  apogeePercentiles?: Percentiles;
+  rangePercentiles?: Percentiles;
+  seed?: number;
 }
 
-// Integration hooks for future modules
 export interface ExtensionFeature {
   id: string;
   name: string;
