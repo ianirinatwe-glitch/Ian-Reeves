@@ -50,6 +50,9 @@ export function LabPanel({ ws }: { ws: Workstation }) {
 }
 
 export class ErrorBoundary extends Component<{ children: ReactNode; label?: string }, { error: Error | null }> {
+  // The project ships without @types/react, so declare what this class uses.
+  declare props: { children: ReactNode; label?: string };
+  declare setState: (next: { error: Error | null }) => void;
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) {
     return { error };
