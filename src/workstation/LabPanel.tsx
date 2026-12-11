@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useState } from "react";
+import React, { Component, Suspense, lazy, useState, type ReactNode } from "react";
 import { Segmented } from "../ui/primitives";
 import type { Workstation } from "./useWorkstation";
 
@@ -49,7 +49,10 @@ export function LabPanel({ ws }: { ws: Workstation }) {
   );
 }
 
-export class ErrorBoundary extends React.Component<{ children: React.ReactNode; label?: string }, { error: Error | null }> {
+export class ErrorBoundary extends Component<{ children: ReactNode; label?: string }, { error: Error | null }> {
+  // The project ships without @types/react, so declare what this class uses.
+  declare props: { children: ReactNode; label?: string };
+  declare setState: (next: { error: Error | null }) => void;
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error) {
     return { error };

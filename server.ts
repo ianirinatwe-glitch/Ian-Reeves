@@ -107,7 +107,7 @@ function handleAiError(error: unknown, res: Response, what: string) {
 
 app.post("/api/optimize", express.json({ limit: "100kb" }), aiLimit, aiGate, async (req, res) => {
   const parsed = parseOptimizeRequest(req.body);
-  if (!parsed.ok) {
+  if ("error" in parsed) {
     res.status(400).json({ error: parsed.error });
     return;
   }
@@ -121,7 +121,7 @@ app.post("/api/optimize", express.json({ limit: "100kb" }), aiLimit, aiGate, asy
 
 app.post("/api/extract-blueprint", express.json({ limit: "12mb" }), aiLimit, aiGate, async (req, res) => {
   const parsed = parseBlueprintRequest(req.body);
-  if (!parsed.ok) {
+  if ("error" in parsed) {
     res.status(400).json({ error: parsed.error });
     return;
   }
@@ -179,8 +179,15 @@ async function start() {
     console.warn("[OMEGA] REQUIRE_AUTH=true but FIREBASE_API_KEY is missing: AI requests will be rejected.");
   }
 
-  app.listen(config.port, "0.0.0.0", () => {
+  const httpServer = app.listen(config.port, "0.0.0.0", () => {
     console.log(`[OMEGA] Systems operational on http://0.0.0.0:${config.port}`);
+  });
+
+  // Cloud Run sends SIGTERM before stopping an instance: finish in-flight requests first.
+  process.on("SIGTERM", () => {
+    console.log("[OMEGA] SIGTERM received, shutting down.");
+    httpServer.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
   });
 }
 
