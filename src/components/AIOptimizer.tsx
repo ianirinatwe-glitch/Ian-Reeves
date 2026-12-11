@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import { Cpu, RotateCcw, Send, Play, ExternalLink } from "lucide-react";
 import { RocketParameters, FlightSummary } from "../simulation/types";
+import { auth } from "../lib/firebase";
 
 interface AIOptimizerProps {
   params: RocketParameters;
@@ -38,19 +39,29 @@ export const AIOptimizer: React.FC<AIOptimizerProps> = ({ params, summary }) => 
     setGroundingSources([]);
 
     try {
+      // When the server requires sign-in (REQUIRE_AUTH=true) it expects a Firebase ID token.
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+      } catch {
+        /* not signed in: the server decides whether that is allowed */
+      }
+
       const response = await fetch("/api/optimize", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           params,
           summary,
-          customPrompt: promptText,
+          customPrompt: promptText.slice(0, 1000),
         }),
       });
 
-      const data = await response.json();
+      // Proxies and cold starts can return non-JSON bodies, so parse defensively.
+      const data = await response.json().catch(() => ({} as { error?: string }));
       if (!response.ok) {
-        throw new Error(data.error || "Internal optimization error.");
+        throw new Error(data.error || `The optimizer is unavailable right now (HTTP ${response.status}).`);
       }
 
       setRecommendation(data.recommendation);

@@ -179,8 +179,15 @@ async function start() {
     console.warn("[OMEGA] REQUIRE_AUTH=true but FIREBASE_API_KEY is missing: AI requests will be rejected.");
   }
 
-  app.listen(config.port, "0.0.0.0", () => {
+  const httpServer = app.listen(config.port, "0.0.0.0", () => {
     console.log(`[OMEGA] Systems operational on http://0.0.0.0:${config.port}`);
+  });
+
+  // Cloud Run sends SIGTERM before stopping an instance: finish in-flight requests first.
+  process.on("SIGTERM", () => {
+    console.log("[OMEGA] SIGTERM received, shutting down.");
+    httpServer.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 8000).unref();
   });
 }
 
