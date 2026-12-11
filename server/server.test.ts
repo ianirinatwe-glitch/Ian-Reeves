@@ -56,7 +56,7 @@ test("rejects missing, non-numeric and out-of-range values", () => {
 
   const { dryMass: _omit, ...missing } = goodParams;
   const r = parseOptimizeRequest({ params: missing, summary: goodSummary });
-  assert.ok(!r.ok);
+  assert.ok("error" in r);
   assert.match(r.error, /dryMass/);
 });
 
@@ -95,7 +95,7 @@ test("rejects non-images, bad base64, empty and oversized payloads", () => {
   assert.equal(parseBlueprintRequest({ imageBase64: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>").toString("base64") }).ok, false);
   const huge = "iVBORw0KGgo" + "A".repeat(12 * 1024 * 1024);
   const r = parseBlueprintRequest({ imageBase64: huge });
-  assert.ok(!r.ok);
+  assert.ok("error" in r);
   assert.match(r.error, /too large/);
 });
 

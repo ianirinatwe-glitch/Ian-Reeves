@@ -89,11 +89,11 @@ export function parseOptimizeRequest(body: unknown): Result<OptimizeRequest> {
   if (!isRecord(body.summary)) return { ok: false, error: "Missing trajectory telemetry summary." };
 
   const params = readNumbers(body.params, PARAM_BOUNDS, "params");
-  if (!params.ok) return params;
+  if ("error" in params) return params;
   const summary = readNumbers(body.summary, SUMMARY_BOUNDS, "summary");
-  if (!summary.ok) return summary;
+  if ("error" in summary) return summary;
   const extra = readNumbers(body.summary, OPTIONAL_SUMMARY_BOUNDS, "summary", true);
-  if (!extra.ok) return extra;
+  if ("error" in extra) return extra;
 
   let customPrompt = "";
   if (body.customPrompt !== undefined && body.customPrompt !== null) {

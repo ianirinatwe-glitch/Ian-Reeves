@@ -107,7 +107,7 @@ function handleAiError(error: unknown, res: Response, what: string) {
 
 app.post("/api/optimize", express.json({ limit: "100kb" }), aiLimit, aiGate, async (req, res) => {
   const parsed = parseOptimizeRequest(req.body);
-  if (!parsed.ok) {
+  if ("error" in parsed) {
     res.status(400).json({ error: parsed.error });
     return;
   }
@@ -121,7 +121,7 @@ app.post("/api/optimize", express.json({ limit: "100kb" }), aiLimit, aiGate, asy
 
 app.post("/api/extract-blueprint", express.json({ limit: "12mb" }), aiLimit, aiGate, async (req, res) => {
   const parsed = parseBlueprintRequest(req.body);
-  if (!parsed.ok) {
+  if ("error" in parsed) {
     res.status(400).json({ error: parsed.error });
     return;
   }
