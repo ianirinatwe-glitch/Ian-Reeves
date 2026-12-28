@@ -31,6 +31,11 @@ export function LabPanel({ ws }: { ws: Workstation }) {
   return (
     <div className="ow-stack" style={{ gap: 14 }}>
       <Segmented<LabTool> label="Aerodynamics lab tools" value={tool} options={TOOLS} onChange={setTool} />
+      <p className="ow-sub" role="note">
+        Experimental. {tool === "blueprint"
+          ? "The scanner does not yet measure your drawing: detected features, masses and confidence values are illustrative placeholders. Do not use them as data."
+          : "These are simplified approximations, not CFD or wind-tunnel data. Use the Rocket designer for mass, stability and drag."}
+      </p>
       <ErrorBoundary key={tool}>
         <Suspense fallback={<div className="ow-fallback">Loading tool…</div>}>
           <div className="ow-lab">

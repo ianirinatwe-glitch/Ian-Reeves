@@ -8,6 +8,7 @@ import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { auth, saveProject, type AerospaceProject } from "../lib/firebase";
 import { AuthView } from "../components/AuthView";
 import { DashboardView } from "../components/DashboardView";
+import { parseDesign } from "../vehicle/design";
 import { Panel } from "../ui/primitives";
 import type { Notify, Workstation } from "./useWorkstation";
 
@@ -45,6 +46,7 @@ export default function CloudPanel({ ws, notify }: { ws: Workstation; notify: No
         thrustCurve: ws.thrustCurve,
         useWaveDrag: ws.useWaveDrag,
         mcConfig: ws.mcConfig,
+        design: ws.design,
       };
       // Firestore rejects `undefined`, so drop undefined fields before saving.
       await saveProject(JSON.parse(JSON.stringify(project)) as AerospaceProject);
@@ -86,6 +88,8 @@ export default function CloudPanel({ ws, notify }: { ws: Workstation; notify: No
             ws.loadThrustCurveText(text, project.thrustCurveName || "project-curve.csv");
             ws.applyModel(project.params, project.aeroInputs);
           }
+          const design = parseDesign(project.design);
+          if (design) ws.setDesign(design);
           ws.setUseWaveDrag(project.useWaveDrag !== false);
           setActive(project);
           setName(project.name);

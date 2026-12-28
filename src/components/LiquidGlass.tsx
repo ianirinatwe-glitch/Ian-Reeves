@@ -122,7 +122,7 @@ interface FollowTextProps {
   children: React.ReactNode;
   className?: string;
   strength?: number;
-  as?: "div" | "span" | "h1" | "h2";
+  as?: "div" | "span" | "h1" | "h2" | "h3";
 }
 
 export const FollowText: React.FC<FollowTextProps> = ({

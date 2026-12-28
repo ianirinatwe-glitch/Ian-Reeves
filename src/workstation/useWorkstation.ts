@@ -24,6 +24,7 @@ import {
   persistSavedConfigs,
   sanitizeParams,
 } from "./storage";
+import { useDesign } from "./useDesign";
 
 export const DEFAULT_AERO: AerodynamicInputs = {
   diameter: PRESETS.sounding.params.diameter,
@@ -55,6 +56,25 @@ export function useWorkstation(notify: Notify) {
   const [thrustCurveName, setThrustCurveName] = useState("");
   const [aero, setAero] = useState<AerodynamicInputs>(DEFAULT_AERO);
   const [saved, setSaved] = useState<SavedConfig[]>(() => loadSavedConfigs());
+
+  // ---- vehicle design; while linked it writes the vehicle and motor inputs ----
+  const designState = useDesign(!initial);
+  const { analysis, linked, setLinked } = designState;
+  const flight = analysis.flight;
+  const flightKey = flight ? JSON.stringify(flight) : "";
+  useEffect(() => {
+    if (!linked || !flight) return;
+    setParams((p) => ({ ...p, ...flight.patch }));
+    setThrustCurve(flight.thrustCurve);
+    setThrustCurveName(flight.curveName);
+    setAero((a) => ({ ...a, diameter: flight.patch.diameter }));
+    setActivePreset("custom");
+  }, [linked, flightKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Manual vehicle or motor edits take over from the designer. */
+  const unlink = useCallback((keys?: string[]) => {
+    const environment = ["launchAngle", "windSpeed", "windDirection", "railLength"];
+    if (!keys || keys.some((k) => !environment.includes(k))) setLinked(false);
+  }, [setLinked]);
 
   // ---- flight: recomputed live; the solver takes a few milliseconds ----
   const sim: SimulationResult = useMemo(() => {
@@ -118,17 +138,20 @@ export function useWorkstation(notify: Notify) {
 
   // ---- parameter edits ----
   const setParam = useCallback(<K extends keyof RocketParameters>(key: K, value: RocketParameters[K]) => {
+    unlink([key]);
     setParams((p) => ({ ...p, [key]: value }));
     setActivePreset("custom");
-  }, []);
+  }, [unlink]);
 
   const patchParams = useCallback((patch: Partial<RocketParameters>) => {
+    unlink(Object.keys(patch));
     setParams((p) => ({ ...p, ...patch }));
     setActivePreset("custom");
-  }, []);
+  }, [unlink]);
 
   const applyPreset = useCallback(
     (key: PresetKey) => {
+      unlink();
       setParams({ ...PRESETS[key].params });
       setActivePreset(key);
       setThrustCurve(undefined);
@@ -136,10 +159,11 @@ export function useWorkstation(notify: Notify) {
       setAero((a) => ({ ...a, diameter: PRESETS[key].params.diameter }));
       notify(`Loaded preset: ${PRESETS[key].name}`);
     },
-    [notify]
+    [notify, unlink]
   );
 
   const reset = useCallback(() => {
+    unlink();
     setParams({ ...PRESETS[DEFAULT_PRESET].params });
     setActivePreset(DEFAULT_PRESET);
     setUseWaveDrag(true);
@@ -149,7 +173,7 @@ export function useWorkstation(notify: Notify) {
     setMcResult(null);
     if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     notify("Reset to the default sounding rocket.");
-  }, [notify]);
+  }, [notify, unlink]);
 
   const loadThrustCurveText = useCallback(
     (text: string, name: string) => {
@@ -162,6 +186,7 @@ export function useWorkstation(notify: Notify) {
         notify("Thrust curve is longer than 600 s, which is not a plausible motor.", "error");
         return false;
       }
+      unlink();
       setThrustCurve(pts);
       setThrustCurveName(name);
       setActivePreset("custom");
@@ -173,14 +198,15 @@ export function useWorkstation(notify: Notify) {
       notify(`Loaded ${name}: ${pts.length} points.`);
       return true;
     },
-    [notify]
+    [notify, unlink]
   );
 
   const clearThrustCurve = useCallback(() => {
+    unlink();
     setThrustCurve(undefined);
     setThrustCurveName("");
     notify("Using constant thrust again.");
-  }, [notify]);
+  }, [notify, unlink]);
 
   // ---- saved configurations ----
   const saveConfig = useCallback(
@@ -203,13 +229,14 @@ export function useWorkstation(notify: Notify) {
     (cfg: SavedConfig) => {
       const clean = sanitizeParams(cfg.params, PRESETS[DEFAULT_PRESET].params);
       if (!clean) return;
+      unlink();
       setParams(clean);
       setActivePreset("custom");
       setThrustCurve(undefined);
       setThrustCurveName("");
       notify(`Loaded "${cfg.name}".`);
     },
-    [notify]
+    [notify, unlink]
   );
 
   const deleteConfig = useCallback(
@@ -235,10 +262,11 @@ export function useWorkstation(notify: Notify) {
   /** Applies a whole model from the lab (blueprint scanner) or a cloud project. */
   const applyModel = useCallback((nextParams: RocketParameters, nextAero?: AerodynamicInputs) => {
     const clean = sanitizeParams(nextParams, PRESETS[DEFAULT_PRESET].params);
+    unlink();
     if (clean) setParams(clean);
     if (nextAero) setAero(nextAero);
     setActivePreset("custom");
-  }, []);
+  }, [unlink]);
 
   return {
     params, setParam, patchParams, activePreset, applyPreset, reset,
@@ -249,6 +277,7 @@ export function useWorkstation(notify: Notify) {
     mcConfig, setMcConfig, mcResult, mcStale, mcProgress, runMc, cancelMc,
     saved, saveConfig, loadConfig, deleteConfig,
     shareLink,
+    ...designState,
   };
 }
 

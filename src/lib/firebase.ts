@@ -108,6 +108,8 @@ export interface AerospaceProject {
   simResult?: any;
   mcConfig?: MonteCarloConfig;
   mcResult?: any;
+  /** Component model from the Rocket Designer (absent in older projects). */
+  design?: import("../vehicle/types").VehicleDesign;
 }
 
 // --- PROJECT LEVEL FIREBASE OPERATIONS ---
@@ -140,7 +142,8 @@ export async function saveProject(project: AerospaceProject): Promise<void> {
       updatedAt: Date.now(),
     });
   } catch (err) {
-    console.warn("Firestore save deferred (offline or policy):", err);
+    console.warn("Firestore save failed (offline or policy):", err);
+    throw err; // callers must not report success for a write that did not happen
   }
 }
 
