@@ -82,3 +82,7 @@ export const DEFAULT_MC_CONFIG = {
   launchAngleVariation: 1.2,
   massVariation: 0.6,
 };
+
+/** Default 1-sigma dry-mass scatter (kg): 5% of dry mass, capped so large vehicles keep the earlier 0.6 kg. */
+export const defaultMassVariation = (dryMass: number) =>
+  Math.min(DEFAULT_MC_CONFIG.massVariation, Number((0.05 * dryMass).toFixed(3)));

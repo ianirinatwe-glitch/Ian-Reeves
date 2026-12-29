@@ -15,7 +15,7 @@ import type { AerodynamicInputs } from "../simulation/aerodynamics";
 import { runSimulation } from "../simulation/trajectory";
 import { runMonteCarloAsync } from "../simulation/monteCarlo";
 import { parseThrustCurve } from "../simulation/propulsion";
-import { DEFAULT_MC_CONFIG, DEFAULT_PRESET, PRESETS, PresetKey } from "./presets";
+import { DEFAULT_MC_CONFIG, DEFAULT_PRESET, PRESETS, PresetKey, defaultMassVariation } from "./presets";
 import {
   SavedConfig,
   decodeShare,
@@ -83,7 +83,20 @@ export function useWorkstation(notify: Notify) {
   }, [params, thrustCurve, useWaveDrag, thrustCurveName]);
 
   // ---- Monte Carlo ----
-  const [mcConfig, setMcConfig] = useState<MonteCarloConfig>({ ...DEFAULT_MC_CONFIG });
+  // Dry-mass scatter follows the vehicle's size until the user types their own value.
+  const [mcSettings, setMcSettings] = useState<MonteCarloConfig>({ ...DEFAULT_MC_CONFIG });
+  const [ownMassVariation, setOwnMassVariation] = useState(false);
+  const mcConfig = useMemo(
+    () => (ownMassVariation ? mcSettings : { ...mcSettings, massVariation: defaultMassVariation(params.dryMass) }),
+    [mcSettings, ownMassVariation, params.dryMass]
+  );
+  const setMcConfig = useCallback(
+    (next: MonteCarloConfig) => {
+      if (next.massVariation !== mcConfig.massVariation) setOwnMassVariation(true);
+      setMcSettings(next);
+    },
+    [mcConfig.massVariation]
+  );
   const [mcResult, setMcResult] = useState<MonteCarloResult | null>(null);
   const [mcKey, setMcKey] = useState("");
   const [mcProgress, setMcProgress] = useState<number | null>(null);
@@ -171,6 +184,7 @@ export function useWorkstation(notify: Notify) {
     setThrustCurveName("");
     setAero(DEFAULT_AERO);
     setMcResult(null);
+    setOwnMassVariation(false);
     if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     notify("Reset to the default sounding rocket.");
   }, [notify, unlink]);

@@ -9,7 +9,7 @@ dispersion, an aerodynamics lab and Gemini-backed design advice.
 npm install
 cp .env.example .env     # add GEMINI_API_KEY to enable the AI features
 npm run dev              # http://localhost:3000
-npm test                 # 59 unit tests (physics, server validation, chart math)
+npm test                 # 60 unit tests (physics, server validation, chart math)
 npm run build && node dist/server.cjs
 ```
 
