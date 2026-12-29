@@ -9,7 +9,7 @@ dispersion, an aerodynamics lab and Gemini-backed design advice.
 npm install
 cp .env.example .env     # add GEMINI_API_KEY to enable the AI features
 npm run dev              # http://localhost:3000
-npm test                 # 49 unit tests (physics, server validation, chart math)
+npm test                 # 60 unit tests (physics, server validation, chart math)
 npm run build && node dist/server.cjs
 ```
 
@@ -17,6 +17,7 @@ npm run build && node dist/server.cjs
 
 | Area | Notes |
 | --- | --- |
+| Rocket designer | Component assembly with 2-D and 3-D views, mass, CG, CP, stability and drag estimates, motor import, STL/OBJ/glTF export. See `docs/`. |
 | Vehicle inputs | Live: every change re-runs the flight in a few milliseconds. Typed values are validated and clamped. |
 | Motor check | Detects when thrust, burn time, exhaust velocity and propellant disagree (dead propellant, early cutoff) and offers one-click fixes. |
 | Overview | Apogee, speed, g-load, range, thrust-to-weight, flight timeline and an engineering review of warnings. |
@@ -38,7 +39,7 @@ npm run build && node dist/server.cjs
 Tests compare the solver against the analytic rocket-equation solution (drag off), check ISA reference values,
 confirm convergence as the step shrinks, and verify Monte Carlo reproducibility.
 
-Known simplifications: no stability or pitch dynamics, no Earth rotation, no parachute, constant wind.
+The flight solver's known simplifications: no stability or pitch dynamics, no Earth rotation, no parachute, constant wind.
 
 ## Server (`server.ts`, `server/`)
 
@@ -56,6 +57,8 @@ See `.env.example` for all settings.
 server.ts            Express app (routes, middleware)
 server/              config, validation, rate limits, Gemini client, auth
 src/simulation/      pure physics and statistics (no React)
+src/vehicle/         component model, mass, stability, drag (no React)
+src/designer/        rocket designer UI
 src/workstation/     state hook and the app's panels
 src/ui/              design system, SVG charts
 src/components/      aerodynamics lab, auth and dashboard (existing modules)

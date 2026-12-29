@@ -1,3 +1,4 @@
+import { defaultMassVariation } from "./presets";
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -104,4 +105,10 @@ test("flight events are time-ordered and complete", () => {
   const events = flightEvents(sim.summary, 4.5);
   assert.deepEqual(events.map((e) => e.id), ["ignition", "rail", "maxq", "burnout", "apogee", "impact"]);
   for (let i = 1; i < events.length; i++) assert.ok(events[i].time >= events[i - 1].time);
+});
+
+test("default Monte Carlo mass scatter scales with small vehicles", () => {
+  assert.equal(defaultMassVariation(0.25), 0.013);
+  assert.equal(defaultMassVariation(12.5), 0.6);
+  assert.equal(defaultMassVariation(450), 0.6);
 });

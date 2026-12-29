@@ -431,14 +431,9 @@ export function runWindTunnelSweep(
     const cl = ClAlpha * alphaRad * 1.1; // Multiplier
     const liftForce = 0.5 * density * velocity * velocity * cl * (finArea * inputs.numFins);
     
-    // Pitching Moment coefficient - stability model
-    const cgOffset = 0.12 * inputs.length; // Center of Gravity offset
-    const cpOffset = 0.05 * inputs.length;
-    // Moment force: Lift * arm
-    const pitchMomentVal = liftForce * (cgOffset - cpOffset);
-    
-    // Stability margin in calibers (typical stable is 1.2 to 2.5 calibers)
-    const stabilityCalibers = 1.6 + 0.3 * Math.sin(t * Math.PI) - 0.02 * angleOfAttack;
+    // Restoring moment about the CG, and margin, from the same CP/CG estimate as the CFD panel.
+    const pitchMomentVal = -liftForce * (cfdState.cp - cfdState.cg);
+    const stabilityCalibers = cfdState.staticMargin;
 
     points.push({
       velocity: parseFloat(velocity.toFixed(1)),

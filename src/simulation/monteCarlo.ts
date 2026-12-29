@@ -107,7 +107,8 @@ function samplePerturbation(
     params: {
       ...nominal,
       thrust: nominal.thrust * thrustScale,
-      dryMass: Math.max(0.1, randomNormal(nominal.dryMass, config.massVariation, rng)),
+      // The floor keeps samples positive without raising the mass of very small rockets.
+      dryMass: Math.max(Math.min(0.1, nominal.dryMass / 2), randomNormal(nominal.dryMass, config.massVariation, rng)),
       launchAngle: clamp(randomNormal(nominal.launchAngle, config.launchAngleVariation, rng), 1, 90),
       windSpeed: Math.max(0, randomNormal(nominal.windSpeed, config.windVariation, rng)),
       windDirection: randomNormal(nominal.windDirection, config.windDirectionVariation ?? 0, rng),

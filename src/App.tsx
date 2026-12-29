@@ -17,11 +17,13 @@ import { ErrorBoundary } from "./workstation/LabPanel";
 // Heavier or optional areas load on demand.
 const LabPanel = lazy(() => import("./workstation/LabPanel").then((m) => ({ default: m.LabPanel })));
 const AiPanel = lazy(() => import("./workstation/AiPanel").then((m) => ({ default: m.AiPanel })));
+const DesignerPanel = lazy(() => import("./designer/DesignerPanel"));
 const CloudPanel = lazy(() => import("./workstation/CloudPanel"));
 
-type TabId = "overview" | "plots" | "data" | "montecarlo" | "lab" | "ai" | "account";
+type TabId = "design" | "overview" | "plots" | "data" | "montecarlo" | "lab" | "ai" | "account";
 
 const TABS: { id: TabId; label: string }[] = [
+  { id: "design", label: "Rocket designer" },
   { id: "overview", label: "Overview" },
   { id: "plots", label: "Plots" },
   { id: "data", label: "Data" },
@@ -69,10 +71,12 @@ export default function App() {
         <ConfigBar ws={ws} />
       </header>
 
-      <div className="ow-shell">
-        <aside className="ow-side" aria-label="Vehicle inputs">
-          <ParameterDeck ws={ws} />
-        </aside>
+      <div className={`ow-shell${tab === "design" ? " is-wide" : ""}`}>
+        {tab !== "design" && (
+          <aside className="ow-side" aria-label="Vehicle inputs">
+            <ParameterDeck ws={ws} />
+          </aside>
+        )}
 
         <main className="ow-main">
           <Segmented<TabId> label="Workstation sections" value={tab} options={TABS} onChange={setTab} />
@@ -80,6 +84,7 @@ export default function App() {
           <div role="tabpanel" aria-label={TABS.find((t) => t.id === tab)?.label}>
             <ErrorBoundary key={tab} label="This section">
               <Suspense fallback={<div className="ow-fallback">Loading…</div>}>
+                {tab === "design" && <DesignerPanel ws={ws} notify={notify} />}
                 {tab === "overview" && <Overview ws={ws} />}
                 {tab === "plots" && <PlotsPanel ws={ws} />}
                 {tab === "data" && <DataPanel ws={ws} />}
